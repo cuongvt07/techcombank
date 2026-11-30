@@ -2,6 +2,7 @@
 
 namespace App\Services\Reports;
 
+use App\Livewire\Admin\Reports\LearningProgressReport;
 use App\Livewire\Admin\Reports\QuizResultReport;
 use App\Models\Course;
 use App\Models\Department;
@@ -18,7 +19,7 @@ use App\Support\Reports\TemplateReport;
 
 /**
  * Dựng "báo cáo khuôn mẫu" (TemplateReport) cho từng màn báo cáo từ query string —
- * cùng tên tham số với URL của màn đó (#[Url] của component), nên nút "Xuất báo cáo (mẫu)"
+ * cùng tên tham số với URL của màn đó (#[Url] của component), nên nút "Xuất báo cáo"
  * chỉ việc chuyển nguyên bộ lọc đang xem sang. Mọi số liệu lấy từ service sẵn có của
  * từng báo cáo; ở đây chỉ đọc + làm sạch tham số và định dạng bảng.
  */
@@ -56,90 +57,118 @@ class TemplateReportService
         };
     }
 
-    // ---- Mẫu 1: Hiệu quả chương trình đào tạo (từ Tiến độ học tập) -----------
+    // ---- Tiến độ học tập ---------------------------------------------------------
 
+    /**
+     * Mẫu in của Báo cáo tiến độ học tập: đúng tập dòng của bảng "Danh sách lượt ghi danh"
+     * trên màn (cùng bộ lọc, ô tìm, trạng thái, sắp xếp), kèm dòng tóm tắt từ các thẻ KPI.
+     */
     public function learning(array $q, ?string $preparedBy = null, ?string $back = null): TemplateReport
     {
         $period = $this->period($q, 366);
         $filters = $this->learningFilters($q);
-        $data = app(TrainingEffectivenessReportService::class)->build($filters, $period);
-        $svc = TrainingEffectivenessReportService::class;
+        $svc = app(LearningProgressReportService::class);
 
-        $rows = $data['rows']->values()->map(fn (array $r, int $i) => [
-            TemplateReport::num($i + 1),
-            TemplateReport::text($r['course'], ['bold' => true]),
-            TemplateReport::text($r['unit']),
-            TemplateReport::num($r['employees']),
-            TemplateReport::num($r['on_time']),
-            TemplateReport::pct($r['on_time_rate'], 0, TemplateReport::tone($r['on_time_rate'], ...$svc::TONE_ON_TIME)),
-            TemplateReport::num($r['avg_score'], 1, TemplateReport::tone($r['avg_score'], ...$svc::TONE_SCORE)),
-            TemplateReport::pct($r['first_pass_rate'], 0, TemplateReport::tone($r['first_pass_rate'], ...$svc::TONE_FIRST_PASS)),
-            TemplateReport::num($r['avg_days'], 0),
-            TemplateReport::text($r['rating'] ?? '—', [
-                'align' => 'center', 'bold' => true, 'tone' => $svc::RATING_TONES[$r['rating']] ?? null,
-            ]),
-        ])->all();
+        $sort = $this->str($q, 'sap-xep');
+        $sort = LearningProgressReportService::sortable($sort) ? $sort : 'due';
+        $dir = $this->str($q, 'chieu') === 'desc' ? 'desc' : 'asc';
 
-        $t = $data['totals'];
-        $notes = [
-            'Đánh giá theo chỉ số tổng hợp = trung bình (Tỷ lệ hoàn thành đúng hạn, Điểm KT TB, Tỷ lệ đạt lần 1): '
-                . '≥ 90 Xuất sắc · ≥ 80 Rất tốt · ≥ 70 Tốt · < 70 Cần cải thiện.',
-            'Màu số: xanh lá = tốt (đúng hạn / đạt lần 1 ≥ 85%, điểm ≥ 80) · xanh dương = đạt (≥ 70) · đỏ = dưới ngưỡng. '
-                . 'Điểm KT và tỷ lệ đạt tính trên lượt làm lần đầu; TG ĐT = từ ngày giao tới ngày hoàn thành.',
-            'Phạm vi: lượt ghi danh theo ' . mb_strtolower(LearningProgressReportService::BASIS_LABELS[$filters['basis']])
-                . ' trong kỳ, không tính lượt đã hủy' . ($filters['course'] ? ' · Khóa: ' . (Course::find($filters['course'])?->title ?? '—') : '') . '.',
-        ];
+        $kpi = $svc->kpis($filters, $period);
+        $totals = $svc->totals($filters, $period);
+        $today = $svc->today();
+
+        $stateTones = ['completed' => 'great', 'in_progress' => 'good', 'not_started' => 'muted', 'overdue' => 'bad'];
+        $date = fn ($value) => $value ? ReportPeriod::local($value)->format('d/m/Y') : '—';
+
+        $rows = [];
+        foreach ($svc->exportCursor($filters, $period, $sort, $dir) as $row) {
+            if (count($rows) >= TemplateReport::MAX_ROWS) {
+                break;
+            }
+
+            $status = LearningProgressReport::statusLabel($row);
+            $overdueDays = LearningProgressReport::overdueDays($row, $today);
+            $statusTone = $status === 'Sắp đến hạn' ? 'warn' : ($stateTones[$row->state] ?? null);
+
+            $rows[] = [
+                TemplateReport::num(count($rows) + 1),
+                TemplateReport::text($row->employee_code, ['align' => 'center']),
+                TemplateReport::text($row->full_name, ['bold' => true]),
+                TemplateReport::text($row->department_name ?: '—'),
+                TemplateReport::text($row->course_title),
+                TemplateReport::text(LearningProgressReport::typeLabel($row), ['align' => 'center']),
+                TemplateReport::text($date($row->assigned_at), ['align' => 'center']),
+                TemplateReport::text($row->due_date?->format('d/m/Y') ?? '—', [
+                    'align' => 'center', 'tone' => $row->state === 'overdue' ? 'bad' : null, 'bold' => $row->state === 'overdue',
+                ]),
+                TemplateReport::text($date($row->completed_at), ['align' => 'center']),
+                TemplateReport::text($row->completed_lessons . '/' . $row->total_lessons, ['align' => 'center']),
+                TemplateReport::pct((float) $row->progress_percent, 0, $row->state === 'completed' ? 'great' : null),
+                TemplateReport::text($status . ($overdueDays ? ' (' . $overdueDays . ' ngày)' : ''), [
+                    'align' => 'center', 'bold' => true, 'tone' => $statusTone,
+                ]),
+            ];
+        }
+
+        $notes = [];
+        if ($totals['total'] > TemplateReport::MAX_ROWS) {
+            $notes[] = 'Bản mẫu chỉ hiển thị ' . $this->int(TemplateReport::MAX_ROWS) . ' / ' . $this->int($totals['total'])
+                . ' dòng đầu theo thứ tự sắp xếp; dùng "Xuất dữ liệu" để lấy đủ.';
+        }
+
+        $total = $kpi['total'];
+        $share = fn (int $n) => $this->int($n) . ' (' . $this->pct($total > 0 ? $n / $total * 100 : null) . ')';
 
         return new TemplateReport(
             key: 'tien-do-hoc-tap',
-            title: 'BÁO CÁO HIỆU QUẢ CHƯƠNG TRÌNH ĐÀO TẠO',
+            title: 'BÁO CÁO TIẾN ĐỘ HỌC TẬP',
             periodLabel: $period->label(),
             unitLabel: $this->departmentLabel($filters['department']),
             summary: [
-                'Tổng ' . $this->int($data['employees']) . ' nhân viên đào tạo',
-                'Hoàn thành đúng hạn: ' . $this->int($t['on_time']) . ' (' . $this->pct($t['on_time_rate']) . ')',
-                'Điểm KT TB: ' . $this->dec($t['avg_score']),
-                'TG ĐT TB: ' . ($t['avg_days'] === null ? '—' : $this->int($t['avg_days']) . ' ngày'),
-                'Tỷ lệ đạt KT lần 1: ' . $this->pct($t['first_pass_rate']),
+                'Tổng ' . $this->int($total) . ' lượt ghi danh',
+                'Hoàn thành: ' . $share($kpi['completed']),
+                'Đang học: ' . $share($kpi['in_progress']),
+                'Chưa bắt đầu: ' . $share($kpi['not_started']),
+                'Quá hạn: ' . $share($kpi['overdue']),
+                'Hoàn thành đúng hạn: ' . $this->pct($kpi['on_time_pct']),
             ],
             columns: [
-                ['label' => 'STT', 'width' => 6, 'align' => 'center'],
-                ['label' => 'Chương trình đào tạo', 'width' => 34],
-                ['label' => 'Đơn vị', 'width' => 22],
-                ['label' => 'Số NV', 'width' => 9, 'align' => 'center'],
-                ['label' => 'Số NV', 'group' => 'Hoàn thành đúng hạn', 'width' => 10, 'align' => 'center'],
-                ['label' => 'Tỷ lệ', 'group' => 'Hoàn thành đúng hạn', 'width' => 10, 'align' => 'center'],
-                ['label' => 'Điểm KT TB', 'width' => 11, 'align' => 'center'],
-                ['label' => 'Tỷ lệ đạt lần 1', 'width' => 12, 'align' => 'center'],
-                ['label' => 'TG ĐT TB (ngày)', 'width' => 12, 'align' => 'center'],
-                ['label' => 'Đánh giá', 'width' => 16, 'align' => 'center'],
+                ['label' => 'STT', 'width' => 5, 'align' => 'center'],
+                ['label' => 'Mã NV', 'width' => 10, 'align' => 'center'],
+                ['label' => 'Họ tên', 'width' => 17],
+                ['label' => 'Đơn vị', 'width' => 16],
+                ['label' => 'Khóa học', 'width' => 24],
+                ['label' => 'Loại', 'width' => 10, 'align' => 'center'],
+                ['label' => 'Ngày giao', 'width' => 10, 'align' => 'center'],
+                ['label' => 'Hạn', 'width' => 10, 'align' => 'center'],
+                ['label' => 'Ngày hoàn thành', 'width' => 11, 'align' => 'center'],
+                ['label' => 'Bài học', 'group' => 'Tiến độ', 'width' => 8, 'align' => 'center'],
+                ['label' => '%', 'group' => 'Tiến độ', 'width' => 8, 'align' => 'center'],
+                ['label' => 'Trạng thái', 'width' => 15, 'align' => 'center'],
             ],
-            rows: TemplateReport::capRows($rows, $notes),
+            rows: $rows,
             totals: [
-                TemplateReport::text('Tổng cộng', ['span' => 3, 'align' => 'right']),
-                TemplateReport::num($t['employees']),
-                TemplateReport::num($t['on_time']),
-                TemplateReport::pct($t['on_time_rate']),
-                TemplateReport::num($t['avg_score'], 1),
-                TemplateReport::pct($t['first_pass_rate']),
-                TemplateReport::num($t['avg_days'], 0),
-                TemplateReport::text(''),
+                TemplateReport::text('Tổng cộng: ' . $this->int($totals['total']) . ' lượt', ['span' => 9, 'align' => 'right']),
+                TemplateReport::text($this->int($totals['lessons_done']) . '/' . $this->int($totals['lessons_total']), ['align' => 'center']),
+                TemplateReport::pct($totals['avg_progress']),
+                TemplateReport::text($this->int($totals['overdue']) . ' quá hạn', ['align' => 'center']),
             ],
             notes: $notes,
             preparedBy: $preparedBy,
             landscape: true,
-            fileBase: 'bao-cao-hieu-qua-dao-tao',
-            sheetTitle: 'Hiệu quả đào tạo',
+            fileBase: 'bao-cao-tien-do-hoc-tap',
+            sheetTitle: 'Tiến độ học tập',
             emptyText: 'Không có lượt ghi danh nào trong phạm vi lọc.',
             backUrl: $back,
         );
     }
 
-    /** Bộ lọc nền của Báo cáo tiến độ học tập từ URL (cùng tên tham số với màn). */
+    /** Bộ lọc của Báo cáo tiến độ học tập từ URL (cùng tên tham số với màn). */
     public function learningFilters(array $q): array
     {
         $basis = $this->str($q, 'moc');
         $progress = fn (string $key) => is_numeric($q[$key] ?? null) ? max(0, min(100, (int) $q[$key])) : null;
+        $completedOn = $this->str($q, 'ngay-xong');
 
         return [
             'basis' => array_key_exists($basis, LearningProgressReportService::BASIS_LABELS) ? $basis : 'due',
@@ -148,8 +177,11 @@ class TemplateReportService
             'courseType' => in_array($this->str($q, 'loai'), ['mandatory', 'elective'], true) ? $q['loai'] : '',
             'progressMin' => $progress('tien-do-tu'),
             'progressMax' => $progress('tien-do-den'),
-            'source' => in_array($this->str($q, 'nguon'), ['rule', 'manual'], true) ? $q['nguon'] : '',
+            'source' => isset(LearningProgressReportService::SOURCE_LABELS[$this->str($q, 'nguon')]) ? $q['nguon'] : '',
             'excludeResigned' => $this->bool($q, 'bo-nghi', false),
+            'status' => isset(LearningProgressReportService::STATUS_FILTERS[$this->str($q, 'trang-thai')]) ? $this->str($q, 'trang-thai') : '',
+            'completedOn' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $completedOn) ? $completedOn : null,
+            'search' => mb_substr($this->str($q, 'q'), 0, 100),
         ];
     }
 

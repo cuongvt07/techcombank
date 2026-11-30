@@ -173,26 +173,43 @@ class ReportTemplateTest extends TestCase
 
     // ---- Trang in ---------------------------------------------------------------
 
-    public function test_trang_in_mau_hieu_qua_dao_tao(): void
+    public function test_trang_in_mau_tien_do_hoc_tap(): void
     {
         $this->get(route('admin.reports.template', ['report' => 'tien-do-hoc-tap']))
             ->assertOk()
             ->assertSee('NGÂN HÀNG THƯƠNG MẠI CỔ PHẦN KỸ THƯƠNG VIỆT NAM')
             ->assertSee('Khối Quản trị Nguồn nhân lực – Phòng Đào tạo & Phát triển')
-            ->assertSee('BÁO CÁO HIỆU QUẢ CHƯƠNG TRÌNH ĐÀO TẠO')
+            ->assertSee('BÁO CÁO TIẾN ĐỘ HỌC TẬP')
+            ->assertDontSee('HIỆU QUẢ CHƯƠNG TRÌNH ĐÀO TẠO')
             ->assertSee('Kỳ báo cáo: 22/09/2026 – 21/10/2026', false)
-            ->assertSee('Tổng 3 nhân viên đào tạo')
-            ->assertSee('Hoàn thành đúng hạn: 2 (50%)')
-            ->assertSeeInOrder(['STT', 'Chương trình đào tạo', 'Đơn vị', 'Số NV', 'Hoàn thành đúng hạn', 'Điểm KT TB', 'Tỷ lệ', 'Đánh giá'])
-            ->assertSeeInOrder(['An toàn thông tin', 'Khối Vận hành', '75,0', '50%', 'Cần cải thiện'])
-            ->assertSee('class="al-center tone-great b">Xuất sắc</td>', false)
-            ->assertSeeInOrder(['Tổng cộng', '4', '2', '50%', '63,3', '33%'])
+            ->assertSee('Tổng 4 lượt ghi danh')
+            ->assertSee('Hoàn thành: 3 (75%)')
+            ->assertSee('Quá hạn: 1 (25%)')
+            ->assertSee('Hoàn thành đúng hạn: 50%')
+            ->assertSeeInOrder(['STT', 'Mã NV', 'Họ tên', 'Đơn vị', 'Khóa học', 'Loại', 'Ngày giao', 'Hạn', 'Ngày hoàn thành', 'Tiến độ', 'Trạng thái', 'Bài học', '%'])
+            // Sắp theo hạn tăng dần, giống mặc định của màn
+            ->assertSeeInOrder(['Phòng chống rửa tiền', '05/10/2026', 'An toàn thông tin', '10/10/2026', 'Phòng Thẻ', '12/10/2026', 'Chi nhánh Hà Nội', '20/10/2026'])
+            ->assertSee('class="al-center tone-bad b">Quá hạn (1 ngày)</td>', false)
+            ->assertSee('Tổng cộng: 4 lượt')
             ->assertSee('Người lập báo cáo')
             ->assertSee('Phạm Ngọc Mai Anh')
             ->assertSee('Hà Nội, ngày 21 tháng 10 năm 2026')
             ->assertSee('In / Lưu PDF')
             ->assertSee('Tải Excel theo mẫu')
             ->assertSee('@page { size: A4 landscape', false);
+    }
+
+    public function test_trang_in_tien_do_theo_trang_thai_va_o_tim_cua_man(): void
+    {
+        $this->get(route('admin.reports.template', ['report' => 'tien-do-hoc-tap', 'trang-thai' => 'overdue']))
+            ->assertOk()
+            ->assertSee('Quá hạn (1 ngày)')
+            ->assertDontSee('Phòng chống rửa tiền');
+
+        $this->get(route('admin.reports.template', ['report' => 'tien-do-hoc-tap', 'q' => 'rửa tiền']))
+            ->assertOk()
+            ->assertSee('Phòng chống rửa tiền')
+            ->assertSee('Tổng cộng: 1 lượt');
     }
 
     public function test_trang_in_nhan_bo_loc_tu_query_string(): void
@@ -272,31 +289,29 @@ class ReportTemplateTest extends TestCase
 
         $this->assertSame('NGÂN HÀNG THƯƠNG MẠI CỔ PHẦN KỸ THƯƠNG VIỆT NAM', $sheet->getCell('A1')->getValue());
         $this->assertSame('C00016', $sheet->getStyle('A1')->getFont()->getColor()->getRGB());
-        $this->assertSame('BÁO CÁO HIỆU QUẢ CHƯƠNG TRÌNH ĐÀO TẠO', $sheet->getCell('A5')->getValue());
-        $this->assertStringContainsString('Tổng 3 nhân viên đào tạo', $sheet->getCell('A8')->getValue());
+        $this->assertSame('BÁO CÁO TIẾN ĐỘ HỌC TẬP', $sheet->getCell('A5')->getValue());
+        $this->assertStringContainsString('Tổng 4 lượt ghi danh', $sheet->getCell('A8')->getValue());
 
-        // Header 2 tầng: "Hoàn thành đúng hạn" gộp E10:F10, cột đơn gộp dọc 2 dòng; nền đỏ chữ trắng
-        $this->assertContains('E10:F10', $merges);
+        // Header 2 tầng: "Tiến độ" gộp J10:K10, cột đơn gộp dọc 2 dòng; nền đỏ chữ trắng
+        $this->assertContains('J10:K10', $merges);
         $this->assertContains('A10:A11', $merges);
-        $this->assertSame('Hoàn thành đúng hạn', $sheet->getCell('E10')->getValue());
-        $this->assertSame('Số NV', $sheet->getCell('E11')->getValue());
-        $this->assertSame('Tỷ lệ', $sheet->getCell('F11')->getValue());
-        $this->assertSame('C00016', $sheet->getStyle('E10')->getFill()->getStartColor()->getRGB());
-        $this->assertSame('FFFFFF', $sheet->getStyle('E10')->getFont()->getColor()->getRGB());
+        $this->assertSame('Tiến độ', $sheet->getCell('J10')->getValue());
+        $this->assertSame('Bài học', $sheet->getCell('J11')->getValue());
+        $this->assertSame('%', $sheet->getCell('K11')->getValue());
+        $this->assertSame('C00016', $sheet->getStyle('J10')->getFill()->getStartColor()->getRGB());
+        $this->assertSame('FFFFFF', $sheet->getStyle('J10')->getFont()->getColor()->getRGB());
 
-        // Dữ liệu là số thật (định dạng %), tô màu theo ngưỡng
-        $this->assertSame('An toàn thông tin', $sheet->getCell('B13')->getValue());
-        $this->assertSame('Khối Vận hành', $sheet->getCell('C13')->getValue());
-        $this->assertEqualsWithDelta(75.0, $sheet->getCell('G13')->getValue(), 0.001);
-        $this->assertEqualsWithDelta(0.5, $sheet->getCell('F13')->getValue(), 0.0001);
-        $this->assertSame('0%', $sheet->getStyle('F13')->getNumberFormat()->getFormatCode());
-        $this->assertSame('C81E1E', $sheet->getStyle('F12')->getFont()->getColor()->getRGB());
-        $this->assertSame('Xuất sắc', $sheet->getCell('J14')->getValue());
+        // Dòng đầu = hạn sớm nhất; % là số thật định dạng %; quá hạn tô đỏ
+        $this->assertSame('Chi nhánh Hà Nội', $sheet->getCell('D12')->getValue());
+        $this->assertSame('Phòng chống rửa tiền', $sheet->getCell('E12')->getValue());
+        $this->assertEqualsWithDelta(1.0, $sheet->getCell('K12')->getValue(), 0.0001);
+        $this->assertSame('0%', $sheet->getStyle('K12')->getNumberFormat()->getFormatCode());
+        $this->assertSame('Quá hạn (1 ngày)', $sheet->getCell('L15')->getValue());
+        $this->assertSame('C81E1E', $sheet->getStyle('L15')->getFont()->getColor()->getRGB());
 
-        // Dòng Tổng cộng gộp 3 ô đầu, chân ký bên dưới
-        $this->assertContains('A15:C15', $merges);
-        $this->assertSame('Tổng cộng', $sheet->getCell('A15')->getValue());
-        $this->assertEquals(4, $sheet->getCell('D15')->getValue());
+        // Dòng Tổng cộng gộp 9 ô đầu, chân ký bên dưới
+        $this->assertContains('A16:I16', $merges);
+        $this->assertSame('Tổng cộng: 4 lượt', $sheet->getCell('A16')->getValue());
 
         $values = collect($sheet->toArray(null, false, false, false))->flatten()->filter()->values();
         $this->assertContains('Người lập báo cáo', $values);
