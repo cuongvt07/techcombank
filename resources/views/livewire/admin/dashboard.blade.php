@@ -261,7 +261,7 @@
                         </select>
                     </div>
                     <fieldset class="sm:col-span-2">
-                        <legend class="dash-field-label">Trạng thái nhân sự</legend>
+                        <legend class="dash-field-label">Trạng thái nhân sự<span class="ml-1 inline-flex align-middle text-[#5A6572]" title="Bỏ chọn hết = mọi trạng thái.">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">Bỏ chọn hết = mọi trạng thái.</span></span></legend>
                         <div class="flex flex-wrap gap-x-5 gap-y-2">
                             @foreach (\App\Models\Employee::STATUS_LABELS as $key => $label)
                                 <label class="flex cursor-pointer items-center gap-2 text-sm">
@@ -270,7 +270,6 @@
                                 </label>
                             @endforeach
                         </div>
-                        <p class="mt-1.5 text-xs text-[#5A6572]">Bỏ chọn hết = mọi trạng thái.</p>
                     </fieldset>
                 </div>
                 <div class="mt-4 flex justify-end border-t border-brand-line pt-3">

@@ -191,9 +191,6 @@
                     @svg('heroicon-o-academic-cap', 'h-8 w-8')
                 </span>
                 <p class="mt-4 font-bold">Bạn chưa được giao khóa học nào.</p>
-                <p class="mt-1 text-sm text-brand-muted">
-                    Khóa học sẽ tự động xuất hiện khi quản trị viên gán theo phòng ban hoặc vị trí của bạn.
-                </p>
             </div>
         @endforelse
     </div>

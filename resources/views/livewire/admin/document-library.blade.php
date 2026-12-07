@@ -166,9 +166,6 @@
                         <option value="file">Tài liệu (Word/Excel/PDF/PPT)</option>
                         <option value="video">Video bài giảng</option>
                     </select>
-                    @if ($editingId)
-                        <p class="mt-1 text-xs text-brand-muted">Không đổi được loại sau khi đã tạo.</p>
-                    @endif
                 </div>
 
                 <div>
@@ -191,15 +188,10 @@
                     {{-- Video nhúng từ nguồn ngoài: giới hạn upload 2MB không đủ cho video,
                          và dịch vụ chuyên dụng lo luôn việc chuyển mã, băng thông --}}
                     <div class="sm:col-span-2">
-                        <label for="d_video" class="admin-label">Link video</label>
+                        <label for="d_video" class="admin-label">Link video<span class="ml-1 inline-flex align-middle normal-case tracking-normal text-brand-muted" title="YouTube, Vimeo hoặc link file video nội bộ (.mp4/.webm/.m3u8).">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">YouTube, Vimeo hoặc link file video nội bộ (.mp4/.webm/.m3u8).</span></span></label>
                         <input id="d_video" type="url" wire:model.blur="video_url" class="admin-input"
                                placeholder="https://www.youtube.com/watch?v=... hoặc https://vimeo.com/...">
                         @error('video_url') <p class="mt-1 text-xs font-semibold text-brand-red">{{ $message }}</p> @enderror
-
-                        <p class="mt-1.5 text-xs text-brand-muted">
-                            Dán link từ YouTube, Vimeo, hoặc link file video trên hạ tầng nội bộ
-                            (.mp4/.webm/.m3u8). Hệ thống tự nhận diện nguồn.
-                        </p>
 
                         {{-- Xem trước ngay để người soạn biết đã dán đúng link chưa --}}
                         @php
@@ -231,21 +223,16 @@
                     <div class="sm:col-span-2">
                         <label for="d_dur" class="admin-label">Thời lượng (giây)</label>
                         <input id="d_dur" type="number" wire:model="duration_seconds" class="admin-input">
-                        <p class="mt-1 text-xs text-brand-muted">
-                            Dùng để tính % xem hết video của từng nhân viên.
-                        </p>
                         @error('duration_seconds') <p class="mt-1 text-xs font-semibold text-brand-red">{{ $message }}</p> @enderror
                     </div>
                 @else
                     <div class="sm:col-span-2">
                         <label for="d_file" class="admin-label">
-                            {{ $editingId ? 'Tải lên phiên bản mới (để trống nếu chỉ sửa thông tin)' : 'File nội dung' }}
+                            @php $uploadTip = ($editingId ? 'Để trống nếu chỉ sửa thông tin. ' : '') . 'Tối đa 2MB · PDF, Word, Excel, PowerPoint.'; @endphp
+                            {{ $editingId ? 'Tải lên phiên bản mới' : 'File nội dung' }}<span class="ml-1 inline-flex align-middle normal-case tracking-normal text-brand-muted" title="{{ $uploadTip }}">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">{{ $uploadTip }}</span></span>
                         </label>
                         <input id="d_file" type="file" wire:model="upload"
                                class="admin-input !h-auto !py-2 file:mr-3 file:rounded-admin file:border-0 file:bg-brand-soft file:px-3 file:py-1.5 file:text-xs file:font-semibold">
-                        <p class="mt-1 text-xs text-brand-muted">
-                            Tối đa 2MB · PDF, Word, Excel, PowerPoint.
-                        </p>
                         @error('upload') <p class="mt-1 text-xs font-semibold text-brand-red">{{ $message }}</p> @enderror
                         <div wire:loading wire:target="upload" class="mt-1 text-xs font-semibold text-brand-muted">Đang tải lên...</div>
                     </div>
@@ -267,9 +254,6 @@
                                class="mt-0.5 h-4 w-4 shrink-0 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                         <span>
                             Cho phép tải bản gốc
-                            <span class="mt-0.5 block text-xs font-normal text-brand-muted">
-                                Tắt tùy chọn này thì nhân viên chỉ xem trực tuyến, không tải được file gốc.
-                            </span>
                         </span>
                     </label>
 
@@ -278,9 +262,6 @@
                                class="mt-0.5 h-4 w-4 shrink-0 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                         <span>
                             Bật watermark động khi xem
-                            <span class="mt-0.5 block text-xs font-normal text-brand-muted">
-                                Hiển thị tên, email và thời gian truy cập đè lên nội dung để truy vết rò rỉ.
-                            </span>
                         </span>
                     </label>
                 </div>

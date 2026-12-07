@@ -253,11 +253,6 @@
                                                 <p class="mt-2 font-semibold">
                                                     {{ $search !== '' ? 'Không tìm thấy file nào.' : 'Thư mục trống' }}
                                                 </p>
-                                                @if ($search === '')
-                                                    <p class="mt-1 text-sm text-brand-muted">
-                                                        Kéo file từ máy tính thả vào đây để tải lên.
-                                                    </p>
-                                                @endif
                                             </td>
                                         </tr>
                                     @endif

@@ -10,12 +10,6 @@
 
                 <div class="min-w-0 flex-1">
                     <h2 class="text-base font-bold">Tài liệu hướng dẫn sử dụng</h2>
-                    <p class="mt-1 text-[13px] text-brand-muted">
-                        Hướng dẫn đầy đủ các chức năng: học bài, làm kiểm tra, xem tài liệu, dùng trợ lý AI.
-                        @if (\App\Models\Setting::get('guide.watermark', true))
-                            Bản tải về có đóng dấu tên bạn.
-                        @endif
-                    </p>
                 </div>
 
                 <a href="{{ route('learn.guide') }}" class="user-btn shrink-0">

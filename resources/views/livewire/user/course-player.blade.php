@@ -234,16 +234,14 @@
                                         @endif
                                     </div>
 
-                                    <p class="mt-3 text-xs text-brand-muted">
-                                        @if ($this->isEmbeddedVideo($currentLesson))
-                                            Xem hết video rồi bấm "Tôi đã xem xong" ở cuối trang để hoàn thành bài học.
-                                        @else
+                                    @unless ($this->isEmbeddedVideo($currentLesson))
+                                        <p class="mt-3 text-xs text-brand-muted">
                                             Cần xem tối thiểu {{ $currentLesson->minWatchPercent() }}% để hoàn thành bài này.
                                             @if ($currentProgress)
                                                 Đã xem {{ (int) $currentProgress->watch_percent }}%.
                                             @endif
-                                        @endif
-                                    </p>
+                                        </p>
+                                    @endunless
                                 @else
                                     <p class="text-sm text-brand-muted">Bài học chưa gắn video.</p>
                                 @endif

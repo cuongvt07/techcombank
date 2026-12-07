@@ -226,9 +226,6 @@
             @empty
                 <div class="admin-panel p-10 text-center">
                     <p class="font-bold">Chưa có câu hỏi nào.</p>
-                    <p class="mt-1 text-sm text-brand-muted">
-                        Thêm trực tiếp trên giao diện, hoặc tải file mẫu rồi import từ Excel.
-                    </p>
                 </div>
             @endforelse
         </div>
@@ -313,11 +310,7 @@
                         <input type="checkbox" wire:model="show_correct_answers"
                                class="mt-0.5 h-4 w-4 shrink-0 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                         <span>
-                            Cho nhân viên xem lại đáp án sau khi nộp
-                            <span class="mt-0.5 block text-xs font-normal text-brand-muted">
-                                Bật: màn kết quả có mục "Xem lại bài làm" (đáp án đã chọn, đáp án đúng, đúng/sai, giải thích).
-                                Tắt: nhân viên chỉ thấy điểm — cân nhắc tắt để tránh lộ ngân hàng câu hỏi qua các lượt thi lại.
-                            </span>
+                            Cho nhân viên xem lại đáp án sau khi nộp<span class="ml-1 inline-flex align-middle text-brand-muted" title="Tắt: nhân viên chỉ thấy điểm — cân nhắc tắt để tránh lộ ngân hàng câu hỏi qua các lượt thi lại.">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">Tắt: nhân viên chỉ thấy điểm — cân nhắc tắt để tránh lộ ngân hàng câu hỏi qua các lượt thi lại.</span></span>
                         </span>
                     </label>
                 </div>
@@ -363,19 +356,13 @@
 
                 <div>
                     <div class="mb-2 flex items-center justify-between">
-                        <span class="admin-label !mb-0">Đáp án</span>
+                        @php $optionTip = 'Bấm ô vuông bên trái để đánh dấu đáp án đúng.' . ($questionType === 'multiple_choice' ? ' Câu chọn nhiều đáp án: người học phải chọn đúng trọn bộ mới được tính điểm.' : ''); @endphp
+                        <span class="admin-label !mb-0">Đáp án<span class="ml-1 inline-flex align-middle normal-case tracking-normal text-brand-muted" title="{{ $optionTip }}">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">{{ $optionTip }}</span></span></span>
                         @if ($questionType !== 'true_false')
                             <button type="button" wire:click="addOption"
                                     class="whitespace-nowrap text-xs font-semibold text-brand-red hover:underline">+ Thêm đáp án</button>
                         @endif
                     </div>
-
-                    <p class="mb-2 text-xs text-brand-muted">
-                        Bấm ô vuông bên trái để đánh dấu đáp án đúng.
-                        @if ($questionType === 'multiple_choice')
-                            Câu chọn nhiều đáp án: người học phải chọn đúng trọn bộ mới được tính điểm.
-                        @endif
-                    </p>
 
                     <div class="grid gap-2">
                         @foreach ($options as $index => $option)
@@ -413,7 +400,7 @@
                 </div>
 
                 <div>
-                    <label for="qe" class="admin-label">Giải thích (hiện sau khi nộp, nếu được bật)</label>
+                    <label for="qe" class="admin-label">Giải thích<span class="ml-1 inline-flex align-middle normal-case tracking-normal text-brand-muted" title="Hiện sau khi nộp, nếu được bật.">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">Hiện sau khi nộp, nếu được bật.</span></span></label>
                     <textarea id="qe" wire:model="questionExplanation" rows="2" class="admin-input !h-auto py-2.5"></textarea>
                 </div>
             </form>
@@ -432,20 +419,10 @@
         <x-admin.modal wireModel="showImportModal" title="Import câu hỏi từ Excel" maxWidth="max-w-3xl">
             <div class="grid gap-4">
                 <div class="rounded-admin border border-brand-line bg-brand-soft p-3.5 text-sm">
-                    <p class="font-bold">Cấu trúc file</p>
-                    <p class="mt-1 text-brand-muted">
-                        Mỗi dòng là một câu hỏi, gồm các cột:
-                        <code class="font-mono text-xs">noi_dung</code>,
-                        <code class="font-mono text-xs">loai</code>,
-                        <code class="font-mono text-xs">dap_an_a</code>…<code class="font-mono text-xs">dap_an_f</code>,
-                        <code class="font-mono text-xs">dap_an_dung</code>,
-                        <code class="font-mono text-xs">diem</code>,
-                        <code class="font-mono text-xs">giai_thich</code>.
-                        Cột <code class="font-mono text-xs">dap_an_dung</code> ghi chữ cái đáp án,
-                        nhiều đáp án ngăn bằng dấu phẩy (VD: <code class="font-mono text-xs">A,C</code>).
-                    </p>
+                    @php $importTip = 'Mỗi dòng là một câu hỏi, gồm các cột: noi_dung, loai, dap_an_a…dap_an_f, dap_an_dung, diem, giai_thich. Cột dap_an_dung ghi chữ cái đáp án, nhiều đáp án ngăn bằng dấu phẩy (VD: A,C).'; @endphp
+                    <p class="font-bold">Cấu trúc file<span class="ml-1 inline-flex align-middle font-normal text-brand-muted" title="{{ $importTip }}">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">{{ $importTip }}</span></span></p>
                     <button type="button" wire:click="downloadTemplate"
-                            class="mt-2.5 text-xs font-semibold text-brand-red hover:underline">
+                            class="mt-1.5 text-xs font-semibold text-brand-red hover:underline">
                         Tải file mẫu
                     </button>
                 </div>

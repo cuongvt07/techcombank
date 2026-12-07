@@ -118,9 +118,6 @@
                                 <div class="rounded-user-md border border-brand-line bg-brand-soft p-8 text-center">
                                     @svg('heroicon-o-exclamation-triangle', 'mx-auto h-10 w-10 text-state-warning')
                                     <p class="mt-3 text-sm font-bold">Tài liệu chưa có nội dung</p>
-                                    <p class="mt-1 text-xs text-brand-muted">
-                                        Bộ phận quản trị chưa tải file lên cho tài liệu này.
-                                    </p>
                                 </div>
                             @elseif ($viewingDocument->isVideo())
                                 @php $embedUrl = $viewingDocument->embedUrl(); @endphp
@@ -176,11 +173,7 @@
                         </div>
                     </div>
 
-                    <footer class="flex flex-wrap items-center justify-between gap-3 border-t border-brand-line p-4">
-                        <p class="text-[11px] text-brand-muted">
-                            Lượt truy cập của bạn đã được ghi nhận để phục vụ kiểm soát nội bộ.
-                        </p>
-
+                    <footer class="flex flex-wrap items-center justify-end gap-3 border-t border-brand-line p-4">
                         <div class="flex items-center gap-2">
                             @if ($permission['can_download'] ?? false)
                                 <a href="{{ route('learn.documents.download', $viewingDocument) }}"

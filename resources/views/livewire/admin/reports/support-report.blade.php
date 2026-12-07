@@ -115,12 +115,12 @@
 
     {{-- Chỉ số --}}
     <div class="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-        <x-admin.report.kpi label="Yêu cầu mới" :value="$fmt($kpi['new'])" note="gửi trong kỳ" />
+        <x-admin.report.kpi label="Yêu cầu mới" :value="$fmt($kpi['new'])" />
         <x-admin.report.kpi label="Đang mở" :value="$fmt($kpi['open'])" :alert="$kpi['open_over_sla'] > 0"
                             hint="Mới + đang xử lý; quá SLA = đã quá hạn xử lý mà chưa xong"
                             :note="$fmt($kpi['open_over_sla']) . ' quá SLA'" :noteTone="$kpi['open_over_sla'] > 0 ? 'danger' : null"
                             :href="$kpiLink(['trang_thai' => 'open', 'qua_sla' => 1])" />
-        <x-admin.report.kpi label="Đã giải quyết" :value="$fmt($kpi['resolved'])" note="xong trong kỳ" />
+        <x-admin.report.kpi label="Đã giải quyết" :value="$fmt($kpi['resolved'])" />
         <x-admin.report.kpi label="Thời gian giải quyết" :value="$kpi['median_hours'] !== null ? $fmt1($kpi['median_hours']) : '—'"
                             :note="$kpi['median_hours'] !== null ? 'giờ, trung vị' : 'chưa có phiếu xong'" />
         <x-admin.report.kpi label="Tỷ lệ đúng SLA" :value="$kpi['sla_rate'] !== null ? $fmt1($kpi['sla_rate']) . '%' : '—'"
@@ -128,8 +128,6 @@
                             :delta="$slaDelta" :deltaTone="$slaTone"
                             :note="$kpi['sla_rate'] === null ? 'chưa có phiếu xong' : null" />
         <x-admin.report.kpi label="Chưa phân công" :value="$fmt($kpi['unassigned'])"
-                            :note="$kpi['unassigned'] > 0 ? 'chưa có người nhận' : 'đã có người nhận hết'"
-                            :noteTone="$kpi['unassigned'] > 0 ? 'danger' : null"
                             :href="$kpiLink(['trang_thai' => 'open', 'phu_trach' => 'none', 'qua_sla' => 0])" />
     </div>
 

@@ -121,20 +121,17 @@
             <x-admin.report.kpi label="Điểm trung bình"
                                 :value="$attemptKpi['avg_score'] === null ? '—' : number_format($attemptKpi['avg_score'], 1, ',', '.')"
                                 :note="$selectedQuiz ? 'điểm đạt ' . $selectedQuiz->pass_score : null" />
-            <x-admin.report.kpi label="Hết lượt chưa đạt" :value="$num($pairKpi['exhausted'])" note="cần cấp thêm lượt"
-                                :alert="$pairKpi['exhausted'] > 0" wire:click="showExhausted" class="cursor-pointer" />
+            <x-admin.report.kpi label="Hết lượt chưa đạt" :value="$num($pairKpi['exhausted'])"                                :alert="$pairKpi['exhausted'] > 0" wire:click="showExhausted" class="cursor-pointer" />
         @else
             <x-admin.report.kpi label="Nhân viên dự thi" :value="$num($pairKpi['employees'])"
                                 :note="$pairKpi['total'] !== $pairKpi['employees'] ? $num($pairKpi['total']) . ' lượt NV × bài' : null" />
             <x-admin.report.kpi label="Đã đạt" :value="$num($pairKpi['passed'])" :note="Report::percent($pairKpi['passed_rate'])" />
-            <x-admin.report.kpi label="Chưa đạt, còn lượt" :value="$num($pairKpi['retry'])" note="gửi nhắc làm lại"
+            <x-admin.report.kpi label="Chưa đạt, còn lượt" :value="$num($pairKpi['retry'])"
                                 wire:click="$set('result', 'retry')" class="cursor-pointer" />
-            <x-admin.report.kpi label="Hết lượt chưa đạt" :value="$num($pairKpi['exhausted'])" note="cần cấp thêm lượt"
-                                :alert="$pairKpi['exhausted'] > 0" wire:click="$set('result', 'exhausted')" class="cursor-pointer" />
+            <x-admin.report.kpi label="Hết lượt chưa đạt" :value="$num($pairKpi['exhausted'])"                                :alert="$pairKpi['exhausted'] > 0" wire:click="$set('result', 'exhausted')" class="cursor-pointer" />
             <x-admin.report.kpi label="Đạt lần đầu" :value="Report::percent($firstRate)" :delta="$firstDeltaText" :deltaTone="$firstDeltaTone" />
-            <x-admin.report.kpi label="Lượt đến khi đạt"
-                                :value="$pairKpi['avg_pass_no'] === null ? '—' : number_format($pairKpi['avg_pass_no'], 1, ',', '.')"
-                                note="trung bình" />
+            <x-admin.report.kpi label="Lượt TB đến khi đạt"
+                                :value="$pairKpi['avg_pass_no'] === null ? '—' : number_format($pairKpi['avg_pass_no'], 1, ',', '.')" />
         @endif
     </div>
 

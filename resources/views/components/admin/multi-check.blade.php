@@ -10,15 +10,11 @@
     Chọn nhiều giá trị bằng ô tick. Dùng cho danh sách ngắn (vài đến vài chục
     mục) như cấp bậc — danh sách dài thì nên dùng ô tìm kiếm.
 
-    Không tick ô nào = không ràng buộc; nêu rõ trong hint để người dùng không
-    tưởng phải tick hết mới là "tất cả".
+    Không tick ô nào = không ràng buộc; nêu rõ trong hint (hiện ở tooltip ⓘ cạnh nhãn,
+    không in thành dòng chữ nhỏ) để người dùng không tưởng phải tick hết mới là "tất cả".
 --}}
 <fieldset {{ $attributes->merge(['class' => '']) }}>
-    <legend class="admin-label">{{ $label }}</legend>
-
-    @if ($hint)
-        <p class="mb-2 text-xs text-brand-muted">{{ $hint }}</p>
-    @endif
+    <legend class="admin-label">{{ $label }}@if ($hint)<span class="ml-1 inline-flex align-middle normal-case tracking-normal text-brand-muted" title="{{ $hint }}">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">{{ $hint }}</span></span>@endif</legend>
 
     <div class="grid gap-2 sm:grid-cols-2">
         @foreach ($options as $option)

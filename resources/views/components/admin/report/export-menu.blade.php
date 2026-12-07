@@ -21,6 +21,5 @@
                 class="flex w-full items-center gap-2 px-3 py-2 text-left text-sm hover:bg-brand-soft">
             @svg('heroicon-o-document-text', 'h-4 w-4 text-brand-muted') CSV
         </button>
-        <p class="border-t border-brand-line px-3 py-2 text-[11px] text-brand-muted">Xuất các dòng khớp bộ lọc hiện tại.</p>
     </div>
 </div>

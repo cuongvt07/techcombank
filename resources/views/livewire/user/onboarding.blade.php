@@ -27,10 +27,7 @@
         <div class="grid gap-4 lg:col-span-2">
             {{-- Lộ trình onboarding --}}
             <section class="user-card p-5">
-                <h3 class="mb-1 text-base font-bold">Lộ trình onboarding của bạn</h3>
-                <p class="mb-4 text-[13px] text-brand-muted">
-                    Những khóa học cần hoàn thành trong thời gian đầu.
-                </p>
+                <h3 class="mb-4 text-base font-bold">Lộ trình onboarding của bạn</h3>
 
                 @forelse ($onboardingCourses as $enrollment)
                     @php
@@ -82,7 +79,7 @@
                     </div>
                 @empty
                     <p class="rounded-user-md bg-brand-soft px-4 py-6 text-center text-sm text-brand-muted">
-                        Chưa có khóa onboarding nào được gán. Khóa học sẽ tự xuất hiện khi quản trị viên cấu hình.
+                        Chưa có khóa onboarding nào được gán.
                     </p>
                 @endforelse
             </section>
@@ -109,8 +106,7 @@
 
         {{-- Cột phải: đầu mối liên hệ (spec 4.4 + 4.5) --}}
         <aside class="user-card h-fit p-5">
-            <h3 class="mb-1 text-base font-bold">Cần hỗ trợ, liên hệ ai?</h3>
-            <p class="mb-4 text-[13px] text-brand-muted">Đầu mối theo từng chủ đề.</p>
+            <h3 class="mb-4 text-base font-bold">Cần hỗ trợ, liên hệ ai?</h3>
 
             @forelse ($contacts as $contact)
                 <div wire:key="ct-{{ $contact->id }}"

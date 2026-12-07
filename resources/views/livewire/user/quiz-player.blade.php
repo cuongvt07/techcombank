@@ -308,12 +308,7 @@
 
                         <div class="user-card p-5 sm:p-6" wire:key="q-{{ $question->id }}">
                             <p class="qp-eyebrow">Câu {{ $currentIndex + 1 }}/{{ $total }} · {{ $topic }}</p>
-                            <p class="mt-2 text-base font-bold leading-relaxed">{{ $question->content }}</p>
-                            @if ($isMultiple)
-                                <p class="mt-1 text-xs font-semibold text-brand-muted">
-                                    Chọn tất cả đáp án đúng — phải chọn đủ mới được tính điểm.
-                                </p>
-                            @endif
+                            <p class="mt-2 text-base font-bold leading-relaxed">{{ $question->content }}@if ($isMultiple)<span class="ml-1.5 inline-flex align-middle text-brand-muted" title="Chọn tất cả đáp án đúng — phải chọn đủ mới được tính điểm.">@svg('heroicon-o-information-circle', 'h-4 w-4')<span class="sr-only">Chọn tất cả đáp án đúng — phải chọn đủ mới được tính điểm.</span></span>@endif</p>
 
                             <div class="mt-4 grid gap-2.5" role="{{ $isMultiple ? 'group' : 'radiogroup' }}">
                                 @foreach ($question->options as $option)

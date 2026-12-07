@@ -279,9 +279,6 @@
                 @empty
                     <div class="admin-panel p-10 text-center">
                         <p class="font-bold">Khóa học chưa có bài học nào.</p>
-                        <p class="mt-1 text-sm text-brand-muted">
-                            Mỗi bài học chọn một dạng nội dung: văn bản, tài liệu, video hoặc bài kiểm tra.
-                        </p>
                     </div>
                 @endforelse
             </div>
@@ -340,7 +337,7 @@
                         </div>
                     @empty
                         <p class="text-sm text-brand-muted">
-                            Chưa có điều kiện nào. Khóa học chỉ được giao khi admin gán thủ công.
+                            Chưa có điều kiện nào.
                         </p>
                     @endforelse
                 </div>
@@ -395,8 +392,7 @@
                                 <input type="checkbox" wire:model.live="{{ $field }}"
                                        class="mt-0.5 h-4 w-4 shrink-0 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                                 <span class="text-sm font-semibold">
-                                    {{ $typeLabel }}
-                                    <span class="mt-0.5 block text-xs font-normal text-brand-muted">{{ $typeHint }}</span>
+                                    {{ $typeLabel }}<span class="ml-1 inline-flex align-middle text-brand-muted" title="{{ $typeHint }}">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">{{ $typeHint }}</span></span>
                                 </span>
                             </label>
                         @endforeach
@@ -495,10 +491,7 @@
                         <input type="checkbox" wire:model="lessonRequired"
                                class="mt-0.5 h-4 w-4 shrink-0 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                         <span>
-                            Bài bắt buộc
-                            <span class="mt-0.5 block text-xs font-normal text-brand-muted">
-                                Chỉ bài bắt buộc được tính vào % tiến độ.
-                            </span>
+                            Bài bắt buộc<span class="ml-1 inline-flex align-middle text-brand-muted" title="Chỉ bài bắt buộc được tính vào % tiến độ.">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">Chỉ bài bắt buộc được tính vào % tiến độ.</span></span>
                         </span>
                     </label>
                 </div>
@@ -517,15 +510,9 @@
     @if ($showRuleModal)
         <x-admin.modal wireModel="showRuleModal" title="Điều kiện giao khóa học tự động">
             <form wire:submit="saveRule" id="rule-form" class="grid gap-4">
-                <p class="rounded-admin border border-brand-line bg-brand-soft p-3 text-xs text-brand-muted">
-                    Nhân viên khớp <strong class="text-brand-ink">tất cả</strong> điều kiện dưới đây sẽ được giao khóa học này.
-                    Để trống mọi điều kiện = giao cho toàn bộ nhân viên.
-                    Khi nhân viên đổi phòng ban hoặc chức danh, hệ thống tự giao lại theo điều kiện mới.
-                </p>
-
                 <x-admin.multi-check id="rule_dept" label="Phòng ban" model="ruleDepartmentIds"
                     :options="$departments->map(fn ($dept) => ['value' => $dept->id, 'label' => $dept->full_path])->all()"
-                    hint="Chọn được nhiều phòng ban. Không chọn = mọi phòng ban." />
+                    hint="Nhân viên khớp tất cả điều kiện sẽ được giao khóa học; để trống mọi điều kiện = giao cho toàn bộ nhân viên. Chọn được nhiều phòng ban, không chọn = mọi phòng ban." />
 
                 <label class="flex cursor-pointer items-center gap-2.5 text-sm font-medium">
                     <input type="checkbox" wire:model="ruleIncludeSub"

@@ -38,7 +38,6 @@
 
                 <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-bold">Trợ lý đào tạo</p>
-                    <p class="truncate text-[11px] text-white/75">Trả lời từ tài liệu bạn được phép xem</p>
                 </div>
 
                 @if ($messages)
@@ -55,9 +54,6 @@
                 @if (! $enabled)
                     <div class="rounded-user-md border border-state-warning bg-state-warning-tint p-4 text-center">
                         <p class="text-sm font-semibold text-state-warning">Trợ lý AI chưa được bật</p>
-                        <p class="mt-1 text-xs text-brand-muted">
-                            Quản trị viên cần cấu hình khóa API trong biến môi trường GROQ_API_KEY.
-                        </p>
                     </div>
                 @elseif (! $messages)
                     <div class="py-2 text-center">
@@ -65,9 +61,6 @@
                             @svg('heroicon-o-chat-bubble-left-right', 'h-6 w-6')
                         </span>
                         <p class="mt-3 text-sm font-semibold">Hỏi gì về nội dung đào tạo?</p>
-                        <p class="mt-1 text-xs text-brand-muted">
-                            Tôi chỉ trả lời dựa trên bài giảng và tài liệu bạn được phép xem.
-                        </p>
                     </div>
 
                     <div class="grid gap-2">

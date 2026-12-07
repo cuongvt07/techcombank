@@ -207,11 +207,7 @@
 
                 <div class="sm:col-span-2">
                     <div class="border-t border-brand-line pt-4">
-                        <p class="admin-label !mb-3">Vị trí trong tổ chức</p>
-                        <p class="-mt-2 mb-3 text-xs text-brand-muted">
-                            Thay đổi các trường dưới đây sẽ ghi vào lịch sử điều chuyển và cập nhật lại
-                            quyền truy cập tài liệu, khóa học được giao.
-                        </p>
+                        <p class="admin-label !mb-3">Vị trí trong tổ chức<span class="ml-1 inline-flex align-middle normal-case tracking-normal text-brand-muted" title="Thay đổi các trường dưới đây sẽ ghi vào lịch sử điều chuyển và cập nhật lại quyền truy cập tài liệu, khóa học được giao.">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">Thay đổi các trường dưới đây sẽ ghi vào lịch sử điều chuyển và cập nhật lại quyền truy cập tài liệu, khóa học được giao.</span></span></p>
                     </div>
                 </div>
 
@@ -265,7 +261,6 @@
                                placeholder="VD: Điều chuyển nội bộ, thăng chức...">
                     </div>
                 @endif
-                <p class="text-xs text-brand-muted sm:col-span-2"><span class="text-brand-red">*</span> Trường bắt buộc</p>
             </form>
 
             <x-slot:footer>
@@ -283,7 +278,6 @@
             <form wire:submit="bulkAssignCourse" id="bulk-assign-form" class="grid gap-4">
                 <p class="rounded-admin border border-brand-line bg-brand-soft p-3 text-xs text-brand-muted">
                     Khóa học sẽ được giao cho <strong class="text-brand-ink">{{ count($selected) }} nhân viên</strong> đang chọn.
-                    Nhân viên đã nghỉ việc sẽ bị bỏ qua.
                 </p>
 
                 <div>

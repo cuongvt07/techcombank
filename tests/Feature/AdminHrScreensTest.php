@@ -88,7 +88,7 @@ class AdminHrScreensTest extends TestCase
             ->call('create')
             ->set('employee_id', $employee->id)
             ->assertSet('email', '')
-            ->assertSee('Hồ sơ chưa có email');
+            ->assertDontSee('Email dùng được');
     }
 
     public function test_go_email_trung_bao_loi_ngay_khong_doi_luu(): void

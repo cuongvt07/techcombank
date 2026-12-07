@@ -124,9 +124,6 @@
                            class="mt-0.5 h-4 w-4 shrink-0 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                     <span>
                         Bật watermark động khi xem tài liệu
-                        <span class="mt-0.5 block text-xs font-normal text-brand-muted">
-                            Hiển thị tên, email và thời gian truy cập đè lên tài liệu để truy vết rò rỉ.
-                        </span>
                     </span>
                 </label>
 
@@ -174,9 +171,6 @@
                                    class="mt-0.5 h-4 w-4 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                             <span class="text-sm font-medium">
                                 Cho phép tải tài liệu hướng dẫn
-                                <span class="mt-0.5 block text-xs font-normal text-brand-muted">
-                                    Tắt thì nút tải ẩn khỏi mục Hỗ trợ.
-                                </span>
                             </span>
                         </label>
 
@@ -185,9 +179,6 @@
                                    class="mt-0.5 h-4 w-4 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                             <span class="text-sm font-medium">
                                 Đóng watermark vào tài liệu tải về
-                                <span class="mt-0.5 block text-xs font-normal text-brand-muted">
-                                    Ghi tên, email và thời gian tải lên từng trang PDF để truy vết bản rò rỉ.
-                                </span>
                             </span>
                         </label>
 

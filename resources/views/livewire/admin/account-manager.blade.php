@@ -133,14 +133,6 @@
                             label="Mã nhân viên" :required="true"
                             :options="$employeeOptions" :selected="$employee_id"
                             placeholder="Gõ mã hoặc tên nhân viên..." emptyLabel="— Chọn hồ sơ nhân sự —" />
-                        <p class="mt-1 text-xs text-brand-muted">
-                            Chỉ hiện hồ sơ đang làm việc chưa có tài khoản. Chưa có hồ sơ?
-                            @can('employees.create')
-                                <a href="{{ route('admin.employees') }}" wire:navigate class="font-semibold text-brand-red hover:underline">Tạo hồ sơ nhân sự</a> trước.
-                            @else
-                                Cần tạo hồ sơ nhân sự trước.
-                            @endcan
-                        </p>
                     @endif
                     @error('employee_id') <p class="mt-1 text-xs font-semibold text-brand-red">{{ $message }}</p> @enderror
                 </div>
@@ -170,8 +162,6 @@
                                 <p class="mt-1 flex items-center gap-1 text-xs font-semibold text-state-success">
                                     @svg('heroicon-o-check-circle', 'h-3.5 w-3.5') Email dùng được
                                 </p>
-                            @elseif (! $editingId && $selectedEmployee)
-                                <p class="mt-1 text-xs text-brand-muted">Hồ sơ chưa có email — nhập email đăng nhập cho nhân viên.</p>
                             @endif
                         @enderror
                     </div>
@@ -179,16 +169,16 @@
 
                 <div>
                     <label for="password" class="admin-label">
-                        Mật khẩu {!! $editingId ? '(để trống nếu giữ nguyên)' : '<span class="text-brand-red" aria-hidden="true">*</span>' !!}
+                        Mật khẩu @unless ($editingId)<span class="text-brand-red" aria-hidden="true">*</span>@endunless
                     </label>
-                    <input id="password" type="password" wire:model="password" class="admin-input" autocomplete="new-password">
+                    <input id="password" type="password" wire:model="password" class="admin-input" autocomplete="new-password"
+                           @if ($editingId) placeholder="Để trống nếu giữ nguyên" @endif>
                     @error('password') <p class="mt-1 text-xs font-semibold text-brand-red">{{ $message }}</p> @enderror
                 </div>
 
                 @if ($editingId === auth()->id())
                     <div class="rounded-admin border border-brand-line bg-brand-soft p-3 text-sm sm:col-span-2">
-                        <strong>Tài khoản của bạn</strong>
-                        <p class="mt-1 text-xs text-brand-muted">Bạn có thể sửa tên, email và mật khẩu. Vai trò và trạng thái được giữ nguyên để tránh tự khóa quyền quản trị.</p>
+                        <strong>Tài khoản của bạn</strong><span class="ml-1 inline-flex align-middle text-brand-muted" title="Vai trò và trạng thái được giữ nguyên để tránh tự khóa quyền quản trị.">@svg('heroicon-o-information-circle', 'h-3.5 w-3.5')<span class="sr-only">Vai trò và trạng thái được giữ nguyên để tránh tự khóa quyền quản trị.</span></span>
                     </div>
                 @else
                     <div>
@@ -218,7 +208,6 @@
                            class="h-4 w-4 rounded-admin-sm border-brand-line text-brand-red focus:ring-brand-red">
                     Bắt buộc đổi mật khẩu ở lần đăng nhập đầu tiên
                 </label>
-                <p class="text-xs text-brand-muted sm:col-span-2"><span class="text-brand-red">*</span> Trường bắt buộc</p>
             </form>
 
             <x-slot:footer>
