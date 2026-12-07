@@ -100,7 +100,9 @@ class DocumentFileController extends Controller
         $disk = Storage::disk($storedFile->disk);
 
         $headers = [
-            'Content-Type' => $storedFile->mime_type ?: 'application/octet-stream',
+            // PDF lưu nhầm kiểu (octet-stream) vẫn phải trả đúng application/pdf,
+            // không thì nosniff khiến trình duyệt tải về thay vì hiện trong khung xem
+            'Content-Type' => $this->isPdf($storedFile) ? 'application/pdf' : ($storedFile->mime_type ?: 'application/octet-stream'),
             // Chặn cache ở proxy trung gian: tài liệu nội bộ không được nằm lại
             // trên máy khác sau khi người dùng đóng phiên
             'Cache-Control' => 'private, no-store, max-age=0',
@@ -147,6 +149,7 @@ class DocumentFileController extends Controller
     private function isPdf($storedFile): bool
     {
         return $storedFile->mime_type === 'application/pdf'
+            || mb_strtolower((string) $storedFile->extension) === 'pdf'
             || str_ends_with(mb_strtolower((string) $storedFile->name), '.pdf');
     }
 }

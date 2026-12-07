@@ -144,7 +144,7 @@
                                         Video chưa có link nguồn.
                                     </p>
                                 @endif
-                            @elseif (str_contains((string) $version->mime_type, 'pdf'))
+                            @elseif ($viewingDocument->isPdf())
                                 {{-- PDF nhúng thẳng: trình đọc sẵn có của trình duyệt,
                                      không cần thư viện ngoài --}}
                                 <iframe src="{{ route('learn.documents.stream', $viewingDocument) }}#toolbar={{ $permission['can_download'] ?? false ? 1 : 0 }}"

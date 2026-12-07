@@ -18,6 +18,26 @@ use RuntimeException;
  */
 class FileStorageService
 {
+    /**
+     * Kiểu file đáng tin hơn giữa kiểu trình duyệt/máy chủ báo và đuôi file.
+     *
+     * Một số trình duyệt gửi PDF (và file khác) dưới dạng chung chung
+     * "application/octet-stream" → khung xem không nhận ra để nhúng.
+     * Gặp kiểu chung chung thì suy từ đuôi file.
+     */
+    public static function normalizeMime(?string $mime, ?string $extension): ?string
+    {
+        $mime = $mime ? strtolower(trim($mime)) : null;
+        $generic = [null, '', 'application/octet-stream', 'application/x-download', 'application/download',
+            'application/force-download', 'binary/octet-stream', 'application/unknown'];
+
+        if (! in_array($mime, $generic, true) || ! $extension) {
+            return $mime ?: null;
+        }
+
+        return \Symfony\Component\Mime\MimeTypes::getDefault()->getMimeTypes(strtolower($extension))[0] ?? $mime ?: null;
+    }
+
     /** Disk lưu file. Tách hằng số để đổi một chỗ khi chuyển sang S3. */
     public const DISK = 'local';
 
@@ -188,7 +208,7 @@ class FileStorageService
             'original_name' => $upload->getClientOriginalName(),
             'disk' => self::DISK,
             'path' => $path,
-            'mime_type' => $upload->getClientMimeType(),
+            'mime_type' => self::normalizeMime($upload->getClientMimeType(), $extension),
             'extension' => $extension ?: null,
             'size_bytes' => $upload->getSize(),
             'checksum' => hash_file('sha256', $upload->getRealPath()),
@@ -233,7 +253,7 @@ class FileStorageService
             'original_name' => $originalName,
             'disk' => self::DISK,
             'path' => $relativePath,
-            'mime_type' => mime_content_type($fullPath) ?: null,
+            'mime_type' => self::normalizeMime(mime_content_type($fullPath) ?: null, $extension),
             'extension' => $extension ?: null,
             'size_bytes' => filesize($fullPath),
             'checksum' => hash_file('sha256', $fullPath),

@@ -299,6 +299,36 @@ class DocumentFileAccessTest extends TestCase
         $this->assertNotEmpty($response->headers->get('X-Access-Token'));
     }
 
+    public function test_pdf_bi_trinh_duyet_gui_kieu_octet_stream_van_hien_trong_khung_xem(): void
+    {
+        // Trình duyệt gửi PDF dạng "application/octet-stream" → lưu phải suy ra application/pdf
+        $storedFile = app(FileStorageService::class)->storeForPurpose(
+            UploadedFile::fake()->create('cong-cu.pdf', 100, 'application/octet-stream'),
+            FileStorageService::PURPOSE_DOCUMENT,
+        );
+        $this->assertSame('application/pdf', $storedFile->mime_type);
+
+        // Dữ liệu cũ đã lưu sai kiểu: vẫn phát ra đúng application/pdf để nhúng được
+        $document = $this->makeDocumentWithFile();
+        $document->currentVersion->storedFile->update(['mime_type' => 'application/octet-stream']);
+        $document->currentVersion->update(['mime_type' => 'application/octet-stream']);
+        $this->allowView($document);
+
+        $this->assertTrue($document->refresh()->isPdf());
+        $this->actingAs($this->user)
+            ->get(route('learn.documents.stream', $document))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf');
+    }
+
+    public function test_chuan_hoa_kieu_file_chi_khi_kieu_chung_chung(): void
+    {
+        $this->assertSame('application/pdf', FileStorageService::normalizeMime('application/octet-stream', 'pdf'));
+        $this->assertSame('application/pdf', FileStorageService::normalizeMime(null, 'PDF'));
+        $this->assertSame('image/png', FileStorageService::normalizeMime('image/png', 'pdf'));
+        $this->assertSame('application/octet-stream', FileStorageService::normalizeMime('application/octet-stream', 'khongro'));
+    }
+
     // ---- Trợ giúp -----------------------------------------------------------
 
     private function makeDocumentWithFile(array $attributes = []): Document
