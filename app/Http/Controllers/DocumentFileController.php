@@ -115,9 +115,11 @@ class DocumentFileController extends Controller
             $headers['X-Access-Token'] = $this->access->watermarkToken($employee, $document);
         }
 
-        // Tải PDF về mà tài liệu bật watermark: đóng dấu thẳng vào file thay vì
-        // gửi bản gốc. Watermark khi xem chỉ là lớp phủ HTML, tải xuống là mất.
-        if (! $inline && $document->enable_watermark && $this->isPdf($storedFile)) {
+        // PDF bật watermark: đóng dấu thẳng vào file, cả khi XEM lẫn khi TẢI.
+        // Lớp phủ HTML trong khung xem chỉ là phần nhìn — mở PDF sang tab mới,
+        // lưu hay in từ trình đọc của trình duyệt là nhận nguyên file, nên file
+        // gửi đi phải tự mang watermark.
+        if ($document->enable_watermark && $this->isPdf($storedFile)) {
             $stamped = app(PdfWatermarkService::class)->stamp(
                 $disk->path($storedFile->path),
                 [
@@ -127,14 +129,23 @@ class DocumentFileController extends Controller
             );
 
             if ($stamped) {
+                $headers['X-Watermark'] = 'stamped';
+
                 // deleteFileAfterSend: file tạm tự xoá sau khi gửi xong
-                return response()->download($stamped, $storedFile->name, $headers)
-                    ->deleteFileAfterSend(true);
+                $response = $inline
+                    ? response()->file($stamped, $headers + [
+                        'Content-Disposition' => \Symfony\Component\HttpFoundation\HeaderUtils::makeDisposition(
+                            'inline', $storedFile->name, \Illuminate\Support\Str::ascii($storedFile->name) ?: 'tai-lieu.pdf'
+                        ),
+                    ])
+                    : response()->download($stamped, $storedFile->name, $headers);
+
+                return $response->deleteFileAfterSend(true);
             }
 
             // Không đóng dấu được (PDF khoá mật khẩu, cấu trúc lạ). Ghi log rồi
-            // vẫn cho tải bản gốc: chặn ở đây sẽ khiến tài liệu hợp lệ không tải
-            // được, trong khi log truy cập vẫn ghi được ai đã tải.
+            // vẫn gửi bản gốc: chặn ở đây sẽ khiến tài liệu hợp lệ không mở/tải
+            // được, trong khi log truy cập vẫn ghi được ai đã xem/tải.
             Log::warning('Không đóng được watermark vào PDF, gửi bản gốc', [
                 'document_id' => $document->id,
                 'employee_id' => $employee->id,

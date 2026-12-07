@@ -299,6 +299,35 @@ class DocumentFileAccessTest extends TestCase
         $this->assertNotEmpty($response->headers->get('X-Access-Token'));
     }
 
+    public function test_xem_pdf_bat_watermark_thi_file_gui_di_da_dong_dau(): void
+    {
+        // PDF thật (file fake rỗng thì FPDI không đọc được) — mở sang tab mới vẫn phải có watermark
+        $pdf = new \setasign\Fpdi\Fpdi();
+        $pdf->AddPage();
+        $pdf->SetFont('Helvetica', '', 12);
+        $pdf->Cell(40, 10, 'Tai lieu noi bo');
+
+        $storedFile = app(FileStorageService::class)->storeForPurpose(
+            UploadedFile::fake()->createWithContent('bao-cao.pdf', $pdf->Output('S')),
+            FileStorageService::PURPOSE_DOCUMENT,
+        );
+        $document = Document::factory()->create(['status' => Document::STATUS_PUBLISHED, 'enable_watermark' => true]);
+        $document->newVersion([
+            'stored_file_id' => $storedFile->id,
+            'original_filename' => $storedFile->original_name,
+            'mime_type' => 'application/pdf',
+            'size_bytes' => $storedFile->size_bytes,
+        ]);
+        $this->allowView($document);
+
+        $response = $this->actingAs($this->user)->get(route('learn.documents.stream', $document->refresh()));
+
+        $response->assertOk()
+            ->assertHeader('Content-Type', 'application/pdf')
+            ->assertHeader('X-Watermark', 'stamped');
+        $this->assertStringStartsWith('inline', $response->headers->get('Content-Disposition'));
+    }
+
     public function test_pdf_bi_trinh_duyet_gui_kieu_octet_stream_van_hien_trong_khung_xem(): void
     {
         // Trình duyệt gửi PDF dạng "application/octet-stream" → lưu phải suy ra application/pdf
