@@ -3,7 +3,7 @@
 namespace App\Services;
 
 use RuntimeException;
-use setasign\Fpdi\Fpdi;
+use App\Services\Pdf\WatermarkPdf;
 use setasign\Fpdi\PdfParser\CrossReference\CrossReferenceException;
 use setasign\Fpdi\PdfParser\PdfParserException;
 use Throwable;
@@ -25,11 +25,15 @@ use Throwable;
  */
 class PdfWatermarkService
 {
-    /** Cỡ chữ watermark. */
-    private const FONT_SIZE = 9;
+    /** Cỡ chữ tối đa (pt) của dòng họ tên và các dòng phụ. */
+    private const NAME_MAX_SIZE = 80;
 
-    /** Độ mờ mô phỏng bằng màu xám nhạt — FPDF không có alpha channel. */
-    private const GRAY = 190;
+    private const INFO_MAX_SIZE = 24;
+
+    /** Màu xám + độ trong suốt: đủ thấy, vẫn đọc được chữ/ảnh bên dưới. */
+    private const GRAY = 110;
+
+    private const OPACITY = 0.26;
 
     /**
      * Đóng watermark vào một file PDF.
@@ -62,7 +66,7 @@ class PdfWatermarkService
 
     private function doStamp(string $sourcePath, array $lines): ?string
     {
-        $pdf = new Fpdi();
+        $pdf = new WatermarkPdf();
         $pageCount = $pdf->setSourceFile($sourcePath);
 
         if ($pageCount < 1) {
@@ -88,46 +92,57 @@ class PdfWatermarkService
     /**
      * Vẽ watermark lên trang hiện tại.
      *
-     * Lặp chéo khắp trang thay vì đóng một dấu ở giữa: cắt ảnh một góc trang
-     * vẫn còn dấu ở góc khác, nên không xoá được bằng cách crop.
+     * Một dấu lớn chạy chéo qua giữa trang, chữ mờ trong suốt: nhìn rõ là bản
+     * có truy vết nhưng không che nội dung, và cắt góc trang không xoá được.
      */
-    private function drawWatermark(Fpdi $pdf, float $width, float $height, array $lines): void
+    private function drawWatermark(WatermarkPdf $pdf, float $width, float $height, array $lines): void
     {
         // Tắt tự động sang trang: Cell() vẽ gần đáy trang sẽ khiến FPDF chèn
         // thêm trang mới, PDF 2 trang phình thành 18 trang.
         $pdf->SetAutoPageBreak(false);
 
-        $pdf->SetFont('Helvetica', '', self::FONT_SIZE);
-        $pdf->SetTextColor(self::GRAY, self::GRAY, self::GRAY);
+        // Dòng đầu "Họ tên • email • giờ" tách ra: tên in to, phần còn lại in nhỏ
+        // bên dưới, tiếp theo là mã truy vết.
+        $parts = array_values(array_filter(array_map('trim', preg_split('/\s*[•·|]\s*/u', $lines[0]))));
+        $rows = [['text' => $this->toLatin($parts[0] ?? $lines[0]), 'style' => 'B', 'max' => self::NAME_MAX_SIZE]];
 
-        $block = $this->toLatin(implode('  |  ', $lines));
-
-        // Bước ngang tính theo độ dài thật của chuỗi + khoảng trống, để các dấu
-        // không bao giờ đè lên nhau (chuỗi tên + email + giờ + mã truy vết dài
-        // hơn nhiều so với một bước cố định). Hàng lệch nửa bước kiểu gạch xây
-        // để phủ đều trang mà vẫn thưa, đọc được nội dung bên dưới.
-        $textWidth = $pdf->GetStringWidth($block);
-        $stepX = $textWidth + 30;
-        $stepY = 45;
-
-        // Lưu ý: x luôn >= 0 — FPDF hiểu x âm là "tính từ mép phải", vẽ ra sẽ
-        // đè chữ lên nhau. Dừng trước lề dưới để chữ không tràn khỏi trang.
-        $firstY = 18;
-        for ($row = 0, $y = $firstY; $y < $height - 8; $row++, $y += $stepY) {
-            $offset = $row % 2 === 0 ? 8 : 8 + min($stepX / 2, max(0, $width - $textWidth - 8));
-            for ($x = $offset; $x < $width; $x += $stepX) {
-                $pdf->SetXY($x, $y);
-                $pdf->Cell($textWidth, 4, $block, 0, 0, 'L');
-            }
+        if (count($parts) > 1) {
+            $rows[] = ['text' => $this->toLatin(implode('  -  ', array_slice($parts, 1))), 'style' => '', 'max' => self::INFO_MAX_SIZE];
         }
 
-        // Dấu chính giữa, đậm hơn, để người xem biết bản này có truy vết.
-        // Đặt vào khoảng trống giữa hai hàng dấu nhạt để không chồng chữ.
-        $centerY = $firstY + (floor(($height / 2 - $firstY) / $stepY) + 0.5) * $stepY;
-        $pdf->SetFont('Helvetica', 'B', 11);
-        $pdf->SetTextColor(150, 150, 150);
-        $pdf->SetXY(0, $centerY);
-        $pdf->Cell($width, 6, $this->toLatin($lines[0]), 0, 0, 'C');
+        foreach (array_slice($lines, 1) as $line) {
+            $rows[] = ['text' => $this->toLatin($line), 'style' => '', 'max' => self::INFO_MAX_SIZE];
+        }
+
+        // Một khối chữ lớn chạy chéo từ góc dưới trái lên góc trên phải, cỡ chữ
+        // co theo trang để dòng dài nhất vẫn nằm gọn trên đường chéo.
+        $diagonal = sqrt($width ** 2 + $height ** 2);
+        $maxWidth = $diagonal * 0.72;
+
+        foreach ($rows as $i => $row) {
+            $pdf->SetFont('Helvetica', $row['style'], 10);
+            $widthAt10 = max(1, $pdf->GetStringWidth($row['text']));
+            $rows[$i]['size'] = max(8, min($row['max'], 10 * $maxWidth / $widthAt10));
+        }
+
+        // Chiều cao khối (pt → mm) để căn giữa theo chiều dọc của đường chéo
+        $lineHeights = array_map(fn ($row) => $row['size'] * 0.3528 * 1.35, $rows);
+        $blockHeight = array_sum($lineHeights);
+
+        $cx = $width / 2;
+        $cy = $height / 2;
+
+        $pdf->SetTextColor(self::GRAY, self::GRAY, self::GRAY);
+        $pdf->beginRotated(rad2deg(atan2($height, $width)), $cx, $cy, self::OPACITY);
+
+        $y = $cy - $blockHeight / 2;
+        foreach ($rows as $i => $row) {
+            $y += $lineHeights[$i];
+            $pdf->SetFont('Helvetica', $row['style'], $row['size']);
+            $pdf->Text($cx - $pdf->GetStringWidth($row['text']) / 2, $y - $lineHeights[$i] * 0.25, $row['text']);
+        }
+
+        $pdf->endRotated();
     }
 
     /**

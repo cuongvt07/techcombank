@@ -118,6 +118,34 @@ class UserGuideTest extends TestCase
         @unlink($out);
     }
 
+    public function test_moi_trang_mot_dau_lon_xoay_cheo_va_trong_suot(): void
+    {
+        $src = $this->makePdf(2);
+        $out = app(PdfWatermarkService::class)->stamp($src, ['DAUHIEUCHEO • a@b.local • 07/12/2026', 'Ma truy vet: XYZ']);
+
+        $raw = file_get_contents($out);
+        $perPage = [];
+
+        preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $raw, $streams);
+
+        foreach ($streams[1] as $stream) {
+            $data = @gzuncompress($stream);
+
+            if ($data !== false && str_contains($data, 'DAUHIEUCHEO')) {
+                $perPage[] = substr_count($data, 'DAUHIEUCHEO');
+                // Ma trận xoay (cm) và trạng thái trong suốt (gs) đi cùng dấu
+                $this->assertMatchesRegularExpression('/\/GS\d+ gs/', $data);
+                $this->assertMatchesRegularExpression('/-?0\.\d+ -?0\.\d+ -?0\.\d+ -?0\.\d+ [\d.]+ [\d.]+ cm/', $data);
+            }
+        }
+
+        $this->assertSame([1, 1], $perPage, 'Mỗi trang đúng 1 dấu lớn, không lặp nhiều dòng');
+        $this->assertStringContainsString('/ExtGState', $raw);
+
+        @unlink($src);
+        @unlink($out);
+    }
+
     public function test_bo_dau_tieng_viet_de_font_ve_duoc(): void
     {
         // FPDF dùng font core Latin-1, chữ có dấu sẽ ra ký tự lỗi
