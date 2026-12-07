@@ -35,6 +35,24 @@ class LessonUnlockAndContractTest extends TestCase
         $this->assertTrue($second->isUnlockedFor($enrollment), 'Xong bài trước thì bài sau mở');
     }
 
+    public function test_bai_tu_chon_khong_chan_bai_bat_buoc_phia_sau(): void
+    {
+        // Giống khóa "Báo cáo hàng năm": test (bắt buộc) → abc (tự chọn) → hoa hoong (bắt buộc)
+        $course = Course::factory()->create(['sequential' => true]);
+        $first = Lesson::factory()->create(['course_id' => $course->id, 'sort_order' => 0]);
+        $optional = Lesson::factory()->create(['course_id' => $course->id, 'sort_order' => 1, 'is_required' => false]);
+        $third = Lesson::factory()->create(['course_id' => $course->id, 'sort_order' => 2]);
+        $enrollment = $this->enroll($course);
+
+        $this->assertFalse($optional->isUnlockedFor($enrollment), 'Chưa xong bài bắt buộc đầu thì bài tự chọn vẫn khoá');
+        $this->assertFalse($third->isUnlockedFor($enrollment));
+
+        app(ProgressService::class)->completeLesson($enrollment, $first);
+
+        $this->assertTrue($optional->isUnlockedFor($enrollment));
+        $this->assertTrue($third->isUnlockedFor($enrollment), 'Bỏ qua bài tự chọn vẫn học tiếp được bài bắt buộc');
+    }
+
     public function test_hoc_tu_do_thi_moi_bai_deu_mo(): void
     {
         $course = Course::factory()->freeOrder()->create();

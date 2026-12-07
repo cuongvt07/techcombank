@@ -326,12 +326,16 @@ class CoursePlayer extends Component
             ->pluck('lesson_id')
             ->flip();
 
+        // Bài mở khi mọi bài BẮT BUỘC đứng trước đã xong; bài tự chọn không chặn bài sau
         $map = [];
-        $previousCompleted = true;
+        $requiredBeforeDone = true;
 
         foreach ($this->lessons() as $lesson) {
-            $map[$lesson->id] = $previousCompleted;
-            $previousCompleted = $completedIds->has($lesson->id);
+            $map[$lesson->id] = $requiredBeforeDone;
+
+            if ($lesson->is_required && ! $completedIds->has($lesson->id)) {
+                $requiredBeforeDone = false;
+            }
         }
 
         return $map;

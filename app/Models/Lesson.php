@@ -92,6 +92,10 @@ class Lesson extends Model
     /**
      * Bài có mở cho nhân viên này không (spec 3.2.5: học tuần tự hoặc tự do).
      * Khoá học không bật sequential thì mọi bài đều mở.
+     *
+     * Học tuần tự: bài mở khi mọi bài BẮT BUỘC đứng trước đã hoàn thành.
+     * Bài tự chọn không chặn bài sau — nếu không, nhân viên buộc phải làm
+     * bài tự chọn mới học tiếp được, trái với nghĩa "tự chọn".
      */
     public function isUnlockedFor(Enrollment $enrollment): bool
     {
@@ -99,15 +103,12 @@ class Lesson extends Model
             return true;
         }
 
-        $previous = $this->previousLesson();
-
-        if (! $previous) {
-            return true;
-        }
-
-        return $previous->progresses()
-            ->where('enrollment_id', $enrollment->id)
-            ->where('status', LessonProgress::STATUS_COMPLETED)
+        return ! static::where('course_id', $this->course_id)
+            ->where('sort_order', '<', $this->sort_order)
+            ->where('is_required', true)
+            ->whereDoesntHave('progresses', fn ($q) => $q
+                ->where('enrollment_id', $enrollment->id)
+                ->where('status', LessonProgress::STATUS_COMPLETED))
             ->exists();
     }
 }
