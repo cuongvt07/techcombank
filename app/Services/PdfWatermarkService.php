@@ -100,25 +100,33 @@ class PdfWatermarkService
         $pdf->SetFont('Helvetica', '', self::FONT_SIZE);
         $pdf->SetTextColor(self::GRAY, self::GRAY, self::GRAY);
 
-        $block = $this->toLatin(implode('   |   ', $lines));
+        $block = $this->toLatin(implode('  |  ', $lines));
 
-        // Khoảng cách giữa các dấu: đủ dày để không cắt bỏ được, đủ thưa để
-        // vẫn đọc được nội dung bên dưới
-        $stepX = 95;
-        $stepY = 55;
+        // Bước ngang tính theo độ dài thật của chuỗi + khoảng trống, để các dấu
+        // không bao giờ đè lên nhau (chuỗi tên + email + giờ + mã truy vết dài
+        // hơn nhiều so với một bước cố định). Hàng lệch nửa bước kiểu gạch xây
+        // để phủ đều trang mà vẫn thưa, đọc được nội dung bên dưới.
+        $textWidth = $pdf->GetStringWidth($block);
+        $stepX = $textWidth + 30;
+        $stepY = 45;
 
-        // Dừng trước lề dưới để chữ không bị tràn khỏi trang
-        for ($y = 18; $y < $height - 8; $y += $stepY) {
-            for ($x = -20; $x < $width; $x += $stepX) {
+        // Lưu ý: x luôn >= 0 — FPDF hiểu x âm là "tính từ mép phải", vẽ ra sẽ
+        // đè chữ lên nhau. Dừng trước lề dưới để chữ không tràn khỏi trang.
+        $firstY = 18;
+        for ($row = 0, $y = $firstY; $y < $height - 8; $row++, $y += $stepY) {
+            $offset = $row % 2 === 0 ? 8 : 8 + min($stepX / 2, max(0, $width - $textWidth - 8));
+            for ($x = $offset; $x < $width; $x += $stepX) {
                 $pdf->SetXY($x, $y);
-                $pdf->Cell(60, 4, $block, 0, 0, 'L');
+                $pdf->Cell($textWidth, 4, $block, 0, 0, 'L');
             }
         }
 
-        // Dấu chính giữa, đậm hơn, để người xem biết bản này có truy vết
+        // Dấu chính giữa, đậm hơn, để người xem biết bản này có truy vết.
+        // Đặt vào khoảng trống giữa hai hàng dấu nhạt để không chồng chữ.
+        $centerY = $firstY + (floor(($height / 2 - $firstY) / $stepY) + 0.5) * $stepY;
         $pdf->SetFont('Helvetica', 'B', 11);
         $pdf->SetTextColor(150, 150, 150);
-        $pdf->SetXY(0, $height / 2);
+        $pdf->SetXY(0, $centerY);
         $pdf->Cell($width, 6, $this->toLatin($lines[0]), 0, 0, 'C');
     }
 
@@ -161,6 +169,12 @@ class PdfWatermarkService
             'Y','Y','Y','Y','Y','D',
         ];
 
-        return str_replace($map, $plain, $text);
+        $text = str_replace($map, $plain, $text);
+
+        // Dấu câu ngoài bảng mã của font core (•, –, —, “ ”...) in ra thành ký tự
+        // lỗi kiểu "âĕ¢" → đổi sang dạng ASCII, ký tự còn sót thì bỏ.
+        $text = str_replace(['•', '·', '–', '—', '“', '”', '‘', '’', '…'], ['-', '-', '-', '-', '"', '"', "'", "'", '...'], $text);
+
+        return preg_replace('/[^\x20-\x7E]/', '', $text);
     }
 }
